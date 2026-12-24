@@ -56,6 +56,8 @@ def main():
                 "capabilities": {
                     "alwaysMatch": {
                         "browserName": "chrome",
+                        "pageLoadStrategy": "none",
+                        "timeouts": {"implicit": 0, "pageLoad": 10000, "script": 10000},
                         "goog:chromeOptions": {
                             "binary": shutil.which("google-chrome") or shutil.which("chromium"),
                             "args": [
@@ -69,6 +71,7 @@ def main():
                 }
             }, timeout=75)
             session_id = session["value"]["sessionId"]
+            print("ChromeDriver session started", flush=True)
             prefix = f"/session/{session_id}"
 
             def command(method, path, body=None):
@@ -94,13 +97,15 @@ def main():
                 return command("GET", f"/element/{element('button[type=submit]')}/enabled")
 
             command("POST", "/url", {"url": "http://127.0.0.1:5001/"})
-            wait_until(lambda: text("h1") == "Translator Web App")
+            wait_until(lambda: text("h1") == "Translator Web App", timeout=20)
+            print("Real mocked-service frontend rendered", flush=True)
             fill("#source-lang", "en")
             fill("#target-lang", "pt")
             fill("#text", "Hello from browser")
             submit()
             wait_until(lambda: text("#translated-text") == "MOCK en → pt: Hello from browser" and enabled())
             assert text("#translation-error") == ""
+            print("Browser successful translation path passed", flush=True)
 
             for input_text, message in [
                 ("__provider_failure__", "Translation provider unavailable."),
