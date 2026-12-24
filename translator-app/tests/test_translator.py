@@ -3,6 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+import httpx
 from googletrans import Translator
 
 from translator import TranslationTimeout, TranslationUnavailable, translate_text
@@ -37,6 +38,14 @@ class AdapterTests(unittest.TestCase):
         client.translate = AsyncMock(side_effect=RuntimeError("remote error"))
         with self.assertRaises(TranslationUnavailable):
             translate_text("Hi")
+
+    @patch("translator.Translator")
+    def test_native_httpx_timeout_maps_to_translation_timeout(self, constructor):
+        client = constructor.return_value.__aenter__.return_value
+        client.translate = AsyncMock(side_effect=httpx.ReadTimeout("upstream private detail"))
+        with self.assertRaises(TranslationTimeout):
+            translate_text("Hi")
+        constructor.return_value.__aexit__.assert_awaited_once()
 
     @patch("translator._translate_with_deadline", side_effect=TimeoutError)
     def test_timeout(self, _translate):

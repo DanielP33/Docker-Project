@@ -71,6 +71,17 @@ jobs:
           cmp "$RUNNER_TEMP/nginx-http.html" "$RUNNER_TEMP/nginx-https.html"
           echo "HTTP and HTTPS served the same page; HTTPS certificate was verified"
 
+      - name: Deep live Compose regression (production endpoints, TLS and isolation)
+        run: python3 scripts/test-compose-live.py
+
+      - name: Browser regression with a test-only provider container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose run --detach --no-deps --name docker-translator-ui-test --publish 127.0.0.1:5001:5001 translator \
+            gunicorn --chdir /app/tests --pythonpath /app --bind 0.0.0.0:5001 --workers 1 mock_provider_app:app
+          python3 scripts/test-browser.py
+
       - name: Capture the actual local translator frontend
         id: screenshot
         shell: bash
@@ -93,8 +104,24 @@ jobs:
 
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs --no-color
+        run: |
+          docker compose logs --no-color
+          if docker container inspect docker-translator-ui-test >/dev/null 2>&1; then
+            docker logs docker-translator-ui-test
+          fi
+          if test -f "$RUNNER_TEMP/docker-translator-chromedriver.log"; then
+            cat "$RUNNER_TEMP/docker-translator-chromedriver.log"
+          fi
 
       - name: Tear down both services
         if: always()
-        run: docker compose down --remove-orphans
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker container inspect docker-translator-ui-test >/dev/null 2>&1; then
+            docker rm -f docker-translator-ui-test
+          fi
+          docker compose down --remove-orphans
+          test -z "$(docker compose ps -aq)"
+          echo "All Compose and test containers removed"
+
