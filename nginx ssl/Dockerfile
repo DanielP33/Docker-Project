@@ -1,11 +1,6 @@
-# Use the official Nginx image from the Docker Hub
-FROM nginx:latest
+FROM nginx:1.30.9-alpine
 
-# Copy the custom index.html to the default Nginx HTML directory
 COPY index.html /usr/share/nginx/html/index.html
-
-# Copy the custom Nginx configuration file
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy the SSL certificates
-COPY ssl /etc/nginx/ssl
+# Development certificates are mounted read-only at runtime, never copied.

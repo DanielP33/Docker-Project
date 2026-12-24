@@ -1,17 +1,18 @@
-# Use the official Python image as a base image
-FROM python:3.8
+FROM python:3.12.16-slim
 
-# Set the working directory in the container
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 
-# Copy the current directory contents into the container at /app
-COPY . /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt \
+    && groupadd --system app \
+    && useradd --system --gid app --no-create-home app
 
-# Install any needed dependencies specified in requirements.txt
-RUN pip install -r requirements.txt
+COPY app.py translator.py ./
+COPY templates/ templates/
+COPY static/ static/
+COPY tests/ tests/
 
-# Expose the port the app runs on
+USER app
 EXPOSE 5000
-
-# Run app.py when the container launches
-CMD ["python", "app.py"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--timeout", "30", "--no-control-socket", "app:app"]

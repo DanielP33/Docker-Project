@@ -1,49 +1,41 @@
-/* static/styles.css */
-
+/* Small, responsive layout for the local learning demo. */
+* { box-sizing: border-box; }
 body {
-    font-family: Arial, sans-serif;
+    font-family: system-ui, sans-serif;
+    background: #f0f3f6;
+    color: #172433;
     margin: 0;
-    padding: 0;
+    padding: 1.5rem;
 }
-
-h1 {
-    text-align: center;
+main {
+    max-width: 640px;
+    margin: 2rem auto;
+    border-radius: 0.75rem;
+    background: white;
+    padding: 1.5rem;
 }
-
-form {
-    max-width: 500px;
-    margin: 0 auto;
-}
-
+h1 { margin-top: 0; }
 label {
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 0.3rem;
+    font-weight: 600;
 }
-
-input[type="text"] {
+input, textarea, button {
     width: 100%;
-    padding: 8px;
-    margin-bottom: 10px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    padding: 0.7rem;
+    border: 1px solid #8794a2;
+    border-radius: 0.4rem;
+    margin-bottom: 1rem;
+    font: inherit;
 }
-
+textarea { resize: vertical; }
 button {
-    display: block;
-    width: 100%;
-    padding: 10px;
-    background-color: #007bff;
+    background-color: #1455a0;
     color: white;
     border: none;
-    border-radius: 4px;
     cursor: pointer;
 }
-
-button:hover {
-    background-color: #0056b3;
-}
-
-#translated-text {
-    margin-top: 20px;
-    font-weight: bold;
-}
+button:hover { background-color: #113f76; }
+button:disabled { opacity: 0.65; cursor: wait; }
+#translated-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#translation-error { color: #a32020; }

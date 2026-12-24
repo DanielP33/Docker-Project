@@ -1,43 +1,54 @@
-<!-- templates/index.html -->
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Translator Web App</title>
-    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
 <body>
-    <h1>Translator Web App</h1>
-    <form id="translation-form">
-        <label for="text">Text to Translate:</label>
-        <input type="text" id="text" name="text" required><br><br>
-        
-        <label for="source-lang">Source Language:</label>
-        <input type="text" id="source-lang" name="source_lang" value="en"><br><br>
-
-        <label for="target-lang">Target Language:</label>
-        <input type="text" id="target-lang" name="target_lang" value="fr"><br><br>
-
-        <button type="submit">Translate</button>
-    </form>
-
-    <div id="translated-text"></div>
-
+    <main>
+        <h1>Translator Web App</h1>
+        <p>A local Docker lab. Translation text is sent to an external provider; avoid sensitive data.</p>
+        <form id="translation-form">
+            <label for="text">Text to translate</label>
+            <textarea id="text" name="text" required maxlength="5000" rows="5"></textarea>
+            <label for="source-lang">Source language code (or auto)</label>
+            <input id="source-lang" name="source_lang" value="auto" required>
+            <label for="target-lang">Target language code</label>
+            <input id="target-lang" name="target_lang" value="fr" required>
+            <button type="submit">Translate</button>
+        </form>
+        <p id="translated-text" role="status" aria-live="polite"></p>
+        <p id="translation-error" role="alert"></p>
+    </main>
     <script>
-        document.getElementById('translation-form').addEventListener('submit', async function(event) {
+        const form = document.getElementById('translation-form');
+        const result = document.getElementById('translated-text');
+        const error = document.getElementById('translation-error');
+        const button = form.querySelector('button');
+        form.addEventListener('submit', async (event) => {
             event.preventDefault();
-            const formData = new FormData(this);
-            const response = await fetch('/translate', {
-                method: 'POST',
-                body: JSON.stringify(Object.fromEntries(formData)),
-                headers: {
-                    'Content-Type': 'application/json'
+            error.textContent = '';
+            result.textContent = 'Translating…';
+            button.disabled = true;
+            try {
+                const response = await fetch('/translate', {
+                    method: 'POST',
+                    body: JSON.stringify(Object.fromEntries(new FormData(form))),
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Translation failed.');
                 }
-            });
-            const data = await response.json();
-            document.getElementById('translated-text').innerText = data.translated_text;
+                result.textContent = data.translated_text;
+            } catch (failure) {
+                result.textContent = '';
+                error.textContent = failure.message || 'Translation failed.';
+            } finally {
+                button.disabled = false;
+            }
         });
     </script>
 </body>

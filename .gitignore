@@ -1,0 +1,7 @@
+# Local HTTPS keys and Python development artifacts.
+nginx ssl/ssl/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env

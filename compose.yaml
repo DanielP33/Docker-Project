@@ -1,0 +1,26 @@
+services:
+  translator:
+    build:
+      context: ./translator-app
+    ports:
+      - "127.0.0.1:5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client; c=http.client.HTTPConnection('127.0.0.1',5000,timeout=2); c.request('GET','/healthz'); assert c.getresponse().status==200; c.close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  nginx:
+    build:
+      context: "./nginx ssl"
+    ports:
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8443:443"
+    volumes:
+      - type: bind
+        source: "./nginx ssl/ssl"
+        target: /etc/nginx/ssl
+        read_only: true
+        bind:
+          create_host_path: false
