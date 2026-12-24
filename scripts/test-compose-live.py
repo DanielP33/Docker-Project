@@ -94,7 +94,8 @@ def main():
         assert "error" in json.loads(data) and "translated_text" not in json.loads(data)
     _, health = assert_status(5000, "GET", "/healthz", 200)
     assert json.loads(health) == {"status": "ok"}
-    print("Live translator index, stylesheet, health, route/method errors and nine invalid payloads verified")
+    assert "Control server error" not in compose("logs", "--no-color", "translator"), "Gunicorn logged a control server startup error"
+    print("Live translator index, stylesheet, health, route/method errors, nine invalid payloads and clean Gunicorn startup verified")
 
     # Actual Nginx server, verifying both trusted and rejected TLS connections.
     _, page = assert_status(8080, "GET", "/", 200)

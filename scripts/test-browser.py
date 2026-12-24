@@ -10,11 +10,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import time
 
 
-def http_json(port, method, path, body=None):
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=12)
+def http_json(port, method, path, body=None, timeout=15):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         headers = {"Content-Type": "application/json"} if body is not None else {}
         conn.request(method, path, body=json.dumps(body) if body is not None else None, headers=headers)
@@ -44,7 +45,7 @@ def main():
     log = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "docker-translator-chromedriver.log"
     with log.open("w") as stream:
         driver = subprocess.Popen(
-            ["chromedriver", f"--port={port}", "--allowed-ips=127.0.0.1"],
+            ["chromedriver", f"--port={port}", "--allowed-ips=127.0.0.1", "--verbose"],
             stdout=stream, stderr=subprocess.STDOUT,
         )
         session_id = None
@@ -56,15 +57,17 @@ def main():
                     "alwaysMatch": {
                         "browserName": "chrome",
                         "goog:chromeOptions": {
+                            "binary": shutil.which("google-chrome") or shutil.which("chromium"),
                             "args": [
-                                "--headless", "--no-sandbox", "--disable-dev-shm-usage",
+                                "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+                                "--remote-debugging-pipe",
                                 "--disable-background-networking", "--no-first-run",
                                 "--window-size=1280,900",
                             ]
                         },
                     }
                 }
-            })
+            }, timeout=75)
             session_id = session["value"]["sessionId"]
             prefix = f"/session/{session_id}"
 

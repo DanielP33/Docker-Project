@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           docker compose run --detach --no-deps --name docker-translator-ui-test --publish 127.0.0.1:5001:5001 translator \
-            gunicorn --chdir /app/tests --pythonpath /app --bind 0.0.0.0:5001 --workers 1 mock_provider_app:app
+            gunicorn --no-control-socket --chdir /app/tests --pythonpath /app --bind 0.0.0.0:5001 --workers 1 mock_provider_app:app
           python3 scripts/test-browser.py
 
       - name: Capture the actual local translator frontend

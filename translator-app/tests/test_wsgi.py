@@ -28,6 +28,7 @@ class LiveMockedWSGITests(unittest.TestCase):
                 "--bind", f"127.0.0.1:{cls.port}",
                 "--workers", "1",
                 "--timeout", "20",
+                "--no-control-socket",
                 "mock_provider_app:app",
             ],
             env=env,
