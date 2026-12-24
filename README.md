@@ -49,6 +49,14 @@ Visit the endpoints above. The browser will warn about the self-signed certifica
 
 Only want the translator? Skip certificate generation and use `docker compose up --build -d translator`.
 
+## Real application preview
+
+<p align="center">
+  <img src="assets/translator-ui.png" width="720" alt="Actual running Flask translator: text area, source and target language code fields, and Translate button.">
+</p>
+
+Captured from the real running Gunicorn container during [the Compose CI run](https://github.com/DanielP33/Docker-Project/actions/runs/51594823797). The form is shown before any translation is requested.
+
 ## Verify the lab
 
 ```sh
@@ -84,7 +92,7 @@ Generated certificates remain in the ignored local directory. Remove them when t
 
 ## Continuous integration
 
-The [Compose integration workflow](.github/workflows/compose-integration.yml) runs on a standard GitHub-hosted Ubuntu runner. It builds and starts the actual Compose services, executes offline translator tests, checks the rendered frontend and health endpoint, verifies Nginx over both HTTP and certificate-verified HTTPS, and tears down the containers. See [Actions](https://github.com/DanielP33/Docker-Project/actions) for the actual recorded outcomes. The browser screenshot, when available, is captured from the real running frontend and attached to its workflow run. No external translation requests are sent by CI.
+The [Compose integration workflow](.github/workflows/compose-integration.yml) runs on a standard GitHub-hosted Ubuntu runner. It builds and starts the actual Compose services, executes offline translator tests, checks the rendered frontend and health endpoint, verifies Nginx over both HTTP and certificate-verified HTTPS, and tears down the containers. The [verified integration run](https://github.com/DanielP33/Docker-Project/actions/runs/51594823797) built and started both containers, passed all 14 offline unit tests, verified the running frontend/API and both HTTP/TLS endpoints, then removed the containers. See [Actions](https://github.com/DanielP33/Docker-Project/actions) for subsequent results. The browser screenshot, when available, is captured from the real running frontend and attached to its workflow run. No external translation requests are sent by CI.
 
 ## Design and limitations
 
