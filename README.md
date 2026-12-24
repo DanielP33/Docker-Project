@@ -1,11 +1,25 @@
+<p align="center">
+  <img src="assets/docker-lab-banner.svg" alt="Docker Project: two local container labs, a Flask translator on port 5000 and an Nginx HTTPS site on port 8443." width="100%">
+</p>
+
 # Docker Project
 
-Two small container labs from my cloud-computing training, refreshed into one reproducible local project. The focus is Docker images, exposed ports, application delivery, TLS, and basic operational checks.
+**Two independent container services, built and run together.** My cloud-computing training labs demonstrate a modern Flask/Gunicorn web API, a separate Nginx HTTPS site, loopback-only ports, and a local development certificate kept out of the image.
+
+### 30-second overview
+
+- **Build:** two Dockerfiles, pinned runtime versions and one Compose file.
+- **Run:** a Flask translator and a static HTTPS site on separate local ports.
+- **Verify:** local HTTP, trusted development TLS, health checks and offline tests.
+
+Choose a demo below, or launch both with the [quick start](#quick-start).
 
 | Demo | Purpose | Local endpoint |
 |---|---|---|
 | [Flask translator](translator-app/) | Python web UI and JSON API, served with Gunicorn | http://localhost:5000 |
 | [Nginx HTTPS](nginx%20ssl/) | Static content served over TLS with a development certificate | https://localhost:8443 |
+
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -67,6 +81,10 @@ docker compose down
 ```
 
 Generated certificates remain in the ignored local directory. Remove them when they are no longer needed. No account or cloud infrastructure is required.
+
+## Continuous integration
+
+The [Compose integration workflow](.github/workflows/compose-integration.yml) runs on a standard GitHub-hosted Ubuntu runner. It builds and starts the actual Compose services, executes offline translator tests, checks the rendered frontend and health endpoint, verifies Nginx over both HTTP and certificate-verified HTTPS, and tears down the containers. See [Actions](https://github.com/DanielP33/Docker-Project/actions) for the actual recorded outcomes. The browser screenshot, when available, is captured from the real running frontend and attached to its workflow run. No external translation requests are sent by CI.
 
 ## Design and limitations
 

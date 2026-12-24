@@ -1,0 +1,100 @@
+name: Compose integration
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-integration-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    name: Build, test and verify TLS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out the proposed revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate the local development certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n scripts/generate-local-certificate.sh
+          sh scripts/generate-local-certificate.sh
+          crt='nginx ssl/ssl/nginx-selfsigned.crt'
+          key='nginx ssl/ssl/nginx-selfsigned.key'
+          openssl x509 -in "$crt" -noout -checkhost localhost
+          openssl x509 -in "$crt" -noout -checkip 127.0.0.1
+          openssl verify -CAfile "$crt" "$crt"
+          test "$(stat -c %a "$key")" = 600
+          if sh scripts/generate-local-certificate.sh; then
+            echo "Unexpectedly overwrote the certificate" >&2
+            exit 1
+          fi
+
+      - name: Build and start both Compose services
+        run: |
+          docker compose config --quiet
+          docker compose up --build --detach --wait --wait-timeout 120
+          docker compose ps
+
+      - name: Run offline translator tests in the actual container
+        run: docker compose run --rm --no-deps -T translator python -m unittest discover -s tests -v
+
+      - name: Verify the running frontend, API health and error response
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --noproxy '*' --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://localhost:5000/ > "$RUNNER_TEMP/translator-index.html"
+          grep -F 'Translator Web App' "$RUNNER_TEMP/translator-index.html"
+          curl --noproxy '*' --fail --silent --show-error http://localhost:5000/static/styles.css | grep -F 'font-family'
+          curl --noproxy '*' --fail --silent --show-error http://localhost:5000/healthz | python3 -c 'import json,sys; assert json.load(sys.stdin) == {"status": "ok"}'
+          status=$(curl --noproxy '*' --silent --show-error --output "$RUNNER_TEMP/translator-invalid.json" --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{"text":""}' http://localhost:5000/translate)
+          test "$status" = 400
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["error"]' "$RUNNER_TEMP/translator-invalid.json"
+          echo "Frontend, local health endpoint and no-provider validation verified"
+
+      - name: Verify Nginx HTTP and certificate-verified HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose exec -T nginx nginx -t
+          curl --noproxy '*' --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://localhost:8080/ > "$RUNNER_TEMP/nginx-http.html"
+          grep -F "Welcome to Daniel's Nginx" "$RUNNER_TEMP/nginx-http.html"
+          curl --noproxy '*' --fail --silent --show-error --cacert 'nginx ssl/ssl/nginx-selfsigned.crt' https://localhost:8443/ > "$RUNNER_TEMP/nginx-https.html"
+          cmp "$RUNNER_TEMP/nginx-http.html" "$RUNNER_TEMP/nginx-https.html"
+          echo "HTTP and HTTPS served the same page; HTTPS certificate was verified"
+
+      - name: Capture the actual local translator frontend
+        id: screenshot
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          browser=$(command -v google-chrome || command -v chromium)
+          mkdir -p "$RUNNER_TEMP/compose-preview"
+          "$browser" --headless --disable-gpu --disable-background-networking --disable-default-apps --no-first-run --no-sandbox --window-size=1280,900 --screenshot="$RUNNER_TEMP/compose-preview/translator-ui.png" http://localhost:5000/
+          test -s "$RUNNER_TEMP/compose-preview/translator-ui.png"
+          echo 'captured=true' >> "$GITHUB_OUTPUT"
+
+      - name: Upload the real frontend screenshot
+        if: steps.screenshot.outputs.captured == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Docker-Translator-UI
+          path: ${{ runner.temp }}/compose-preview/translator-ui.png
+          retention-days: 7
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Tear down both services
+        if: always()
+        run: docker compose down --remove-orphans
