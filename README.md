@@ -1,2 +1,81 @@
-# translator-docker
-docker web server with translator capabilities
+# Docker Project
+
+Two small container labs from my cloud-computing training, refreshed into one reproducible local project. The focus is Docker images, exposed ports, application delivery, TLS, and basic operational checks.
+
+| Demo | Purpose | Local endpoint |
+|---|---|---|
+| [Flask translator](translator-app/) | Python web UI and JSON API, served with Gunicorn | http://localhost:5000 |
+| [Nginx HTTPS](nginx%20ssl/) | Static content served over TLS with a development certificate | https://localhost:8443 |
+
+```mermaid
+flowchart LR
+    B[Browser / curl] -->|HTTP :5000| F[Flask + Gunicorn]
+    F -->|HTTPS outbound| G[Translation provider]
+    B -->|HTTP :8080 / HTTPS :8443| N[Nginx]
+    C[Locally generated certificate] -. read-only bind mount .-> N
+```
+
+These demos are independent. The Nginx server does not proxy the translator.
+
+## Quick start
+
+Requirements: Docker with the Compose v2 plugin, Git, and OpenSSL (1.1.1 or later). Run the shell commands from the repository root in Linux, macOS or WSL.
+
+```sh
+git clone https://github.com/DanielP33/Docker-Project.git
+cd Docker-Project
+
+# Create a development key and certificate before starting Nginx.
+sh scripts/generate-local-certificate.sh
+docker compose up --build -d
+docker compose ps
+```
+
+Visit the endpoints above. The browser will warn about the self-signed certificate. This is expected in the lab; it does not establish trusted production HTTPS.
+
+Only want the translator? Skip certificate generation and use `docker compose up --build -d translator`.
+
+## Verify the lab
+
+```sh
+# Tests the local service without sending anything to the translation provider.
+curl --fail http://localhost:5000/healthz
+
+# Nginx syntax, HTTP response and TLS verification against the local cert.
+docker compose exec nginx nginx -t
+curl --fail http://localhost:8080/
+curl --fail --cacert 'nginx ssl/ssl/nginx-selfsigned.crt' https://localhost:8443/
+
+# Offline application tests, using a mocked provider.
+docker compose run --rm --no-deps translator python -m unittest discover -s tests -v
+```
+
+An optional manual translation request (sends dummy text to the provider):
+
+```sh
+curl --fail-with-body http://localhost:5000/translate \
+  -H 'Content-Type: application/json' \
+  --data '{"text":"Hello","source_lang":"en","target_lang":"pt"}'
+```
+
+A successful response has a `translated_text` string. The provider may be unavailable or rate-limit requests. The app returns a JSON 502/504 instead of exposing an internal exception; its local health check does not imply the external provider is working.
+
+## Tear down
+
+```sh
+docker compose down
+```
+
+Generated certificates remain in the ignored local directory. Remove them when they are no longer needed. No account or cloud infrastructure is required.
+
+## Design and limitations
+
+- Both services bind to loopback only by default. This is a local learning lab, not a public production deployment.
+- The translator uses an unofficial Google Translate client. Text leaves this computer for translation, so do not enter sensitive or private data. No guarantee of service availability or translation accuracy.
+- Python/Nginx image patch tags and Python direct dependencies are pinned; images are not digest-locked and transitive Python dependencies are not fully locked.
+- No TLS key is baked into the image or committed. OpenSSL creates a local certificate with localhost SANs; Nginx receives the files at startup.
+- See [the translator notes](translator-app/readme.md) for individual builds and the original Docker Swarm exercise, and [the Nginx notes](nginx%20ssl/readme.md) for standalone TLS details.
+
+## Skills demonstrated
+
+Dockerfiles · Docker Compose · Python/Flask · WSGI · Nginx · HTTPS/TLS · health checks · API validation · mocked tests · Docker Swarm concepts

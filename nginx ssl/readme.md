@@ -1,33 +1,27 @@
-# Daniel O. Pimentel's Nginx Setup
+# Nginx HTTPS lab
 
-## Overview
+A static Nginx site with HTTP and HTTPS listeners, demonstrating container image configuration and TLS. The root Compose file binds HTTP to `127.0.0.1:8080` and HTTPS to `127.0.0.1:8443`. This is a local demo, not a production certificate-authority setup.
 
-This guide walks you through setting up a Dockerized Nginx server with self-signed SSL certificates.
-
-## Step 1: Generate Self-Signed SSL Certificates
-
-First, create self-signed SSL certificates. This step uses OpenSSL to generate a certificate and a key.
+From the repository root:
 
 ```sh
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout ~/website/ssl/nginx-selfsigned.key -out ~/website/ssl/nginx-selfsigned.crt -subj "/C=US/ST=State/L=City/O=Organization/OU=Unit/CN=localhost"
+sh scripts/generate-local-certificate.sh
+docker compose up --build -d nginx
+docker compose exec nginx nginx -t
+curl --fail http://localhost:8080/
+curl --fail --cacert 'nginx ssl/ssl/nginx-selfsigned.crt' https://localhost:8443/
+docker compose down
 ```
-## Step 2: Build and Run the Docker Container
 
-1. Change to the website directory:
+Instead of embedding a private key in an image, the script creates a self-signed key and certificate on the host and Compose mounts that directory read-only into `/etc/nginx/ssl`. Both files are excluded from Git and the Nginx build context. The generated certificate is valid for 30 days and contains localhost/127.0.0.1 SANs. The script refuses to overwrite an existing certificate or key.
+
+For a standalone build, run these commands from the repository root after generating the certificate:
 
 ```sh
-cd ~/website
+docker build -t daniel-nginx-lab 'nginx ssl'
+docker run --rm -p 127.0.0.1:8080:80 -p 127.0.0.1:8443:443 \
+  --mount "type=bind,source=$(pwd)/nginx ssl/ssl,target=/etc/nginx/ssl,readonly" \
+  daniel-nginx-lab
 ```
 
-2. Build the Docker image:
-
-```sh
-docker build -t daniels-nginx .
-```
-
-3. Run the Docker container:
-
-```sh
-docker run -d -p 80:80 -p 443:443 --name daniels-nginx-container daniels-nginx
-```
-
+The HTTP listener serves the same static page independently; it is intentionally retained to demonstrate port mapping. Do not copy this development configuration directly to a public service. Use a valid hostname, trusted certificate issuance/renewal and appropriate network controls for real deployments.
