@@ -2,6 +2,8 @@
 
 import asyncio
 
+import httpx
+
 from googletrans import LANGUAGES, Translator
 
 
@@ -39,7 +41,7 @@ def translate_text(text, source_language="auto", target_language="en"):
         return asyncio.run(
             _translate_with_deadline(text, source_language, target_language)
         )
-    except TimeoutError as exc:
+    except (TimeoutError, httpx.TimeoutException) as exc:
         raise TranslationTimeout("Translation timed out") from exc
     except TranslationUnavailable:
         raise
