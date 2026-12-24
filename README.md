@@ -100,8 +100,8 @@ The extended regression suite also checks the actual published port bindings (lo
 
 ## Design and limitations
 
-- Both services bind to loopback only by default. This is a local learning lab, not a public production deployment.
-- The translator uses an unofficial Google Translate client. Text leaves this computer for translation, so do not enter sensitive or private data. No guarantee of service availability or translation accuracy.
+- Both services bind to loopback by default for local development and testing.
+- Translation uses an unofficial Google Translate client; submitted text is sent to the external provider. Use non-sensitive text. Availability and accuracy depend on that provider.
 - Python/Nginx image patch tags and Python direct dependencies are pinned; images are not digest-locked and transitive Python dependencies are not fully locked.
 - No TLS key is baked into the image or committed. OpenSSL creates a local certificate with localhost SANs; Nginx receives the files at startup.
 - See [the translator notes](translator-app/readme.md) for individual builds and the original Docker Swarm exercise, and [the Nginx notes](nginx%20ssl/readme.md) for standalone TLS details.
