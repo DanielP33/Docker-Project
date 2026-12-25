@@ -4,15 +4,12 @@
 
 # Docker Project
 
-[![Compose integration](https://github.com/DanielP33/Docker-Project/actions/workflows/compose-integration.yml/badge.svg?branch=main&event=push)](https://github.com/DanielP33/Docker-Project/actions/workflows/compose-integration.yml)
-
 **Two independent container services, built and run together.** My cloud-computing training labs demonstrate a modern Flask/Gunicorn web API, a separate Nginx HTTPS site, loopback-only ports, and a local development certificate kept out of the image.
 
 ### 30-second overview
 
 - **Build:** two Dockerfiles, pinned runtime versions and one Compose file.
 - **Run:** a Flask translator and a static HTTPS site on separate local ports.
-- **Verify:** local HTTP, trusted development TLS, health checks and offline tests.
 
 Choose a demo below, or launch both with the [quick start](#quick-start).
 
@@ -57,12 +54,12 @@ Only want the translator? Skip certificate generation and use `docker compose up
   <img src="assets/translator-ui.png" width="720" alt="Actual running Flask translator: text area, source and target language code fields, and Translate button.">
 </p>
 
-Captured from the real running Gunicorn container during [the Compose CI run](https://github.com/DanielP33/Docker-Project/actions/runs/51594823797). The form is shown before any translation is requested.
+The translator running in its Gunicorn container.
 
-## Verify the lab
+## Using the services
 
 ```sh
-# Tests the local service without sending anything to the translation provider.
+# Check the local service health.
 curl --fail http://localhost:5000/healthz
 
 # Nginx syntax, HTTP response and TLS verification against the local cert.
@@ -70,8 +67,6 @@ docker compose exec nginx nginx -t
 curl --fail http://localhost:8080/
 curl --fail --cacert 'nginx ssl/ssl/nginx-selfsigned.crt' https://localhost:8443/
 
-# Offline application tests, using a mocked provider.
-docker compose run --rm --no-deps translator python -m unittest discover -s tests -v
 ```
 
 An optional manual translation request (sends dummy text to the provider):
@@ -92,12 +87,6 @@ docker compose down
 
 Generated certificates remain in the ignored local directory. Remove them when they are no longer needed. No account or cloud infrastructure is required.
 
-## Continuous integration
-
-The [Compose integration workflow](.github/workflows/compose-integration.yml) runs for pull requests, pushes to `main`, and manual dispatch on a standard GitHub-hosted Ubuntu runner. It builds and starts the actual Compose services, executes offline translator tests, checks the rendered frontend and health endpoint, verifies Nginx over both HTTP and certificate-verified HTTPS, and tears down the containers. The [initial verified integration run](https://github.com/DanielP33/Docker-Project/actions/runs/51594823797) built and started both containers, passed all 14 offline unit tests, verified the running frontend/API and both HTTP/TLS endpoints, then removed the containers. The [extended regression run](https://github.com/DanielP33/Docker-Project/actions/runs/51604085386) also passed the deeper offline, live container and browser checks described below. See [the workflow's `main` runs](https://github.com/DanielP33/Docker-Project/actions/workflows/compose-integration.yml?query=branch%3Amain) for current default-branch results. The browser screenshot, when available, is captured from the real running frontend and attached to its workflow run. No external translation requests are sent by CI.
-
-The extended regression suite also checks the actual published port bindings (loopback only), non-root translator process, absence of TLS secrets in the Nginx image, read-only certificate mount, rejected untrusted/mismatched TLS connections, malformed requests and body limits. A test-only Gunicorn container replaces only the async network client, so HTTP and browser success/failure/timeout/recovery paths can be exercised without sending any text to Google. A provider timeout returns 504, while a non-timeout provider failure returns 502. The local lab disables Gunicorn's optional management socket (container user has no writable home); the integration check rejects startup control-server errors.
-
 ## Design and limitations
 
 - Both services bind to loopback by default for local development and testing.
@@ -108,4 +97,4 @@ The extended regression suite also checks the actual published port bindings (lo
 
 ## Skills demonstrated
 
-Dockerfiles · Docker Compose · Python/Flask · WSGI · Nginx · HTTPS/TLS · health checks · API validation · mocked tests · Docker Swarm concepts
+Dockerfiles · Docker Compose · Python/Flask · WSGI · Nginx · HTTPS/TLS · health checks · API validation · Docker Swarm concepts
